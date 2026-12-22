@@ -347,6 +347,14 @@ class Dps implements DpsInterface
                     $this->std->infdps->prest->regtrib->regaptribsn
                 );
             }
+            // NT 009 (Release 4): Regime de Apuração Tributária pelo SN para IBS e CBS, depois do regApTribSN
+            if (isset($this->std->infdps->prest->regtrib->regapibscbssn)) {
+                $this->dom->addChild(
+                    $regtrib_inner,
+                    'regApIBSCBSSN',
+                    $this->std->infdps->prest->regtrib->regapibscbssn
+                );
+            }
             $this->dom->addChild(
                 $regtrib_inner,
                 'regEspTrib',
@@ -571,6 +579,15 @@ class Dps implements DpsInterface
                 true
             );
         }
+        // NT 009 (Release 4): Código da atividade do Simples Nacional, entre o cNBS e o cIntContrib
+        if (isset($this->std->infdps->serv->cserv->catvsn)) {
+            $this->dom->addChild(
+                $cserv_inner,
+                'cAtvSN',
+                $this->std->infdps->serv->cserv->catvsn,
+                true
+            );
+        }
         if (isset($this->std->infdps->serv->cserv->cintcontrib)) {
             $this->dom->addChild(
                 $cserv_inner,
@@ -778,6 +795,16 @@ class Dps implements DpsInterface
                     $atvEvento_inner,
                     'dtFim',
                     $this->std->infdps->serv->atvevento->dtfim,
+                    true
+                );
+            }
+
+            // Campo: cMun (NT 009): município do evento, depois do dtFim e antes do choice idAtvEvt/end
+            if (isset($this->std->infdps->serv->atvevento->cmun)) {
+                $this->dom->addChild(
+                    $atvEvento_inner,
+                    'cMun',
+                    $this->std->infdps->serv->atvevento->cmun,
                     true
                 );
             }
