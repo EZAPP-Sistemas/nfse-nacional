@@ -19,7 +19,7 @@ use Hadder\NfseNacional\Danfse\Pdf;
  *         Cod. Evt.: ...
  *         Inf. A. T. Mun.: ...
  *         Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012:
- *           Federais: R$ ...; Estaduais: R$ ...; Municipais: R$ ...
+ *           Federais: R$ ... ou %; Estaduais: R$ ... ou %; Municipais: R$ ... ou %  (o totTrib da DPS)
  *         ou, com o pTotTribSN: Alíquota no Simples Nacional: ...% (NT-008 v1.03)
  */
 trait TraitInfoComplementares
@@ -93,33 +93,46 @@ trait TraitInfoComplementares
             $linhas[] = 'Inf. A. T. Mun.: ' . $infMun;
         }
 
-        // NT-008 v1.03 nota 12: com o pTotTribSN, a informação obrigatória é "Alíquota no Simples Nacional: %"
-        $pTotTribSN = $this->extrairValor($this->valores, 'trib/totTrib/pTotTribSN', '');
-        if ($pTotTribSN !== '') {
-            $linhas[] = 'Alíquota no Simples Nacional: ' . number_format((float) $pTotTribSN, 2, ',', '.') . '%';
-            return implode("\n", $linhas);
-        }
-
-        // Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012 (sempre presente)
-        // ISSQN apurado vem de infNFSe/valores (calculado); fallback ao caminho legacy.
-        $federais   = $this->calcularTributosFederais();
-        $gIBSTot    = $this->getChild($this->getChild($this->ibscbsNFSe, 'totCIBS'), 'gIBS');
-        $estaduais  = (float) ($this->extrairValor($gIBSTot, 'gIBSUFTot/vIBSUF', '')
-                               ?: $this->getTag($this->ibscbs, 'vIBSUF', '0'));
-        $vISSQN     = (float) ($this->getTag($this->valoresNFSe, 'vISSQN', '')
-                               ?: $this->extrairValor($this->valores, 'trib/tribMun/vISSQN', '0'));
-        $vIBSMun    = (float) ($this->extrairValor($gIBSTot, 'gIBSMunTot/vIBSMun', '')
-                               ?: $this->getTag($this->ibscbs, 'vIBSMun', '0'));
-        $municipais = $vISSQN + $vIBSMun;
-
-        $linhas[] = sprintf(
-            'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: R$ %s; Estaduais: R$ %s; Municipais: R$ %s',
-            number_format($federais, 2, ',', '.'),
-            number_format($estaduais, 2, ',', '.'),
-            number_format($municipais, 2, ',', '.')
-        );
+        // Totais aproximados dos tributos (NT-008 v1.03, nota 12): linha obrigatória, sempre a última
+        $linhas[] = $this->montarTotaisAproximados();
 
         return implode("\n", $linhas);
+    }
+
+    /**
+     * Linha obrigatória dos tributos aproximados (NT-008 v1.03, nota 12 e Anexo I). Ela reproduz o que o emitente
+     * informou no grupo infDPS/valores/trib/totTrib da DPS, que é um choice no XSD:
+     *   - pTotTribSN: "Alíquota no Simples Nacional: x%";
+     *   - vTotTrib (vTotTribFed, vTotTribEst, vTotTribMun): "Totais Aproximados ...: Federais: R$ x; ...";
+     *   - pTotTrib (pTotTribFed, pTotTribEst, pTotTribMun): "Totais Aproximados ...: Federais: x%; ...";
+     *   - indTotTrib = 0 (não informa valor estimado, caso do MEI) ou sem o grupo: traço em cada esfera (nota 14).
+     * Os valores não são calculados a partir dos tributos da nota (retenções, IBS/CBS etc.).
+     */
+    private function montarTotaisAproximados(): string
+    {
+        $totTrib = $this->getChild($this->getChild($this->valores, 'trib'), 'totTrib');
+
+        $pTotTribSN = $this->getTag($totTrib, 'pTotTribSN', '');
+        if ($pTotTribSN !== '') {
+            return 'Alíquota no Simples Nacional: ' . number_format((float) $pTotTribSN, 2, ',', '.') . '%';
+        }
+
+        $vTotTrib = $this->getChild($totTrib, 'vTotTrib');
+        $pTotTrib = $this->getChild($totTrib, 'pTotTrib');
+        $partes = [];
+        foreach (['Fed' => 'Federais', 'Est' => 'Estaduais', 'Mun' => 'Municipais'] as $esfera => $rotulo) {
+            $valor = '-';
+            if ($vTotTrib) {
+                $tag = $this->getTag($vTotTrib, 'vTotTrib' . $esfera, '');
+                $valor = $tag !== '' ? 'R$ ' . number_format((float) $tag, 2, ',', '.') : '-';
+            } elseif ($pTotTrib) {
+                $tag = $this->getTag($pTotTrib, 'pTotTrib' . $esfera, '');
+                $valor = $tag !== '' ? number_format((float) $tag, 2, ',', '.') . '%' : '-';
+            }
+            $partes[] = "{$rotulo}: {$valor}";
+        }
+
+        return 'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: ' . implode('; ', $partes);
     }
 
     /**
@@ -159,17 +172,5 @@ trait TraitInfoComplementares
             }
         }
         return implode(' | ', $partes);
-    }
-
-    private function calcularTributosFederais(): float
-    {
-        $vPis    = (float) $this->extrairValor($this->valores, 'trib/tribFed/piscofins/vPis', '0');
-        $vCofins = (float) $this->extrairValor($this->valores, 'trib/tribFed/piscofins/vCofins', '0');
-        $vIRRF   = (float) $this->extrairValor($this->valores, 'trib/tribFed/vRetIRRF', '0');
-        $vRetCP  = (float) $this->extrairValor($this->valores, 'trib/tribFed/vRetCP', '0');
-        $vRetCSLL = (float) $this->extrairValor($this->valores, 'trib/tribFed/vRetCSLL', '0');
-        $vCBS    = (float) ($this->extrairValor($this->ibscbsNFSe, 'totCIBS/gCBS/vCBS', '')
-                            ?: $this->getTag($this->ibscbs, 'vCBS', '0'));
-        return $vPis + $vCofins + $vIRRF + $vRetCP + $vRetCSLL + $vCBS;
     }
 }
