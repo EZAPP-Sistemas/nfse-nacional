@@ -54,8 +54,8 @@ final class EnumDecoder
     /** opSimpNac — Optante do Simples Nacional na data de competência (§2.1.3). */
     public const OP_SIMP_NAC = [
         '1' => 'Não optante',
-        '2' => 'Optante (não MEI)',
-        '3' => 'MEI',
+        '2' => 'Optante - Microempreendedor Individual (MEI)',
+        '3' => 'Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)',
     ];
 
     /** regApTribSN — Regime de Apuração Tributária pelo SN (§2.1.3). */
