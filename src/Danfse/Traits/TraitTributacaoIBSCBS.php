@@ -13,8 +13,8 @@ use Hadder\NfseNacional\Danfse\LocalidadeIbge;
  * Layout em 4 linhas de 6,4mm (alt total ~25,6mm):
  *   L1: CST / cClassTrib | Indicador de Operação / Código IBGE Incidência
  *       / Município Incidência / Sigla UF
- *   L2: Exclusões e Reduções da Base de Cálculo | Base de Cálculo Após
- *       Exclusões e Reduções | Red. Alíquota IBS / Red. Alíquota CBS
+ *   L2: Ajustes da Base de Cálculo | Base de Cálculo Após Ajustes (NT-008 v1.03)
+ *       | Red. Alíquota IBS / Red. Alíquota CBS
  *       | Alíquota - IBS UF / IBS Mun
  *   L3: Alíq. Efetiva Municipal - IBS | Valor Apurado Municipal - IBS
  *       | Alíq. Efetiva Estadual - IBS | Valor Apurado Estadual - IBS
@@ -74,17 +74,16 @@ trait TraitTributacaoIBSCBS
             'Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF',
             EnumDecoder::truncate($idComp, 80));
 
-        // ----- L2: Excl/Red BC | BC Após | Red. Alíq IBS/CBS | Alíq IBS Est/Mun -----
+        // ----- L2: Ajustes da BC | BC Após Ajustes | Red. Alíq IBS/CBS | Alíq IBS Est/Mun (NT-008 v1.03) -----
         $y2 = $yIni + $altLinha;
-        $vCalcReeRepRes = $this->getTag($ibsValores, 'vCalcReeRepRes', '');
         $this->desenharCelula($xIni, $y2, $colQuarta, $altLinha,
-            'Exclusões e Reduções da Base de Cálculo',
-            $this->formatar($vCalcReeRepRes, 'moeda'));
+            'Ajustes da Base de Cálculo',
+            $this->formatar($this->ajustesBaseCalculoIBSCBS($ibsValores), 'moeda'));
 
         $vBCIBS = $this->getTag($ibsValores, 'vBC', '')
                   ?: $this->getTag($this->ibscbs, 'vBC', '');
         $this->desenharCelula($xIni + $colQuarta, $y2, $colQuarta, $altLinha,
-            'Base de Cálculo Após Exclusões e Reduções',
+            'Base de Cálculo Após Ajustes',
             $this->formatar($vBCIBS, 'moeda'));
 
         $pRedAliqUF  = $this->getTag($ibsUF, 'pRedAliqUF', '');
@@ -147,6 +146,31 @@ trait TraitTributacaoIBSCBS
             $this->formatar($vCBSTotApurado, 'moeda'));
 
         return $yIni + 4 * $altLinha;
+    }
+
+    /**
+     * "Ajustes da Base de Cálculo" da NT-008 v1.03: soma de vDescIncond (infDPS/valores/vDescCondIncond),
+     * vCalcAjusteBCIBSCBS (infNFSe/IBSCBS/valores; vCalcReeRepRes nos leiautes anteriores), vISSQN (infNFSe/valores),
+     * vPis e vCofins (infDPS/valores/trib/tribFed/piscofins) e vAjusteBCIBSCBSComExt (infDPS/valores/vAjusteBC, que
+     * pode ser negativo). O resultado é exibido sem sinal.
+     * @return string valor em ponto decimal, ou '' se nenhum componente existir no XML
+     */
+    private function ajustesBaseCalculoIBSCBS(?\DOMElement $ibsValores): string
+    {
+        $piscofins = $this->getChild($this->getChild($this->getChild($this->valores, 'trib'), 'tribFed'), 'piscofins');
+        $componentes = [
+            $this->getTag($this->getChild($this->valores, 'vDescCondIncond'), 'vDescIncond', ''),
+            $this->getTag($ibsValores, 'vCalcAjusteBCIBSCBS', '') ?: $this->getTag($ibsValores, 'vCalcReeRepRes', ''),
+            $this->getTag($this->valoresNFSe, 'vISSQN', ''),
+            $this->getTag($piscofins, 'vPis', ''),
+            $this->getTag($piscofins, 'vCofins', ''),
+            $this->getTag($this->getChild($this->valores, 'vAjusteBC'), 'vAjusteBCIBSCBSComExt', ''),
+        ];
+        if (count(array_filter($componentes, fn($v) => $v !== '')) === 0) {
+            return '';
+        }
+        $soma = array_sum(array_map('floatval', $componentes));
+        return number_format(abs($soma), 2, '.', '');
     }
 
     /** Tenta uma lista de tags; retorna o primeiro valor não-vazio. */

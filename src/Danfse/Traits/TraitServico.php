@@ -22,6 +22,7 @@ use Hadder\NfseNacional\Danfse\Pdf;
  *   L1 (alt 6,4mm): [SERVIÇO cinza] | Cód. Trib. Nacional | Cód. Trib. Municipal
  *                                    | Código NBS | Local Prestação (cMun/UF/País)
  *   L2 (alt 6,4mm): Descrição do Código de Tributação Nacional / Municipal (largo)
+ *   L2a (alt 6,4mm, v1.03): Código da Atividade do Simples Nacional (suprimida sem o cAtvSN)
  *   L3 (alt 12,0mm): Descrição do Serviço (largo, multi-linha com word-wrap)
  *
  * Total: ~25mm. Bloco sempre presente (não há supressão para serviço).
@@ -92,10 +93,20 @@ trait TraitServico
             'T'
         );
 
+        // ----- L2a (NT-008 v1.03): Código da Atividade do Simples Nacional (cAtvSN, descrição até 167 chars).
+        //       Nota 6: a linha é suprimida quando a tag não existe no XML -----
+        $y3 = $y2 + $altL2;
+        $cAtvSN = $this->getTag($cServ, 'cAtvSN', '');
+        if ($cAtvSN !== '') {
+            $this->desenharCelula($xIni, $y3, $larguraTotal, $altL1,
+                'Código da Atividade do Simples Nacional',
+                EnumDecoder::truncateAfter(EnumDecoder::decode(EnumDecoder::C_ATV_SN, $cAtvSN), 167));
+            $y3 += $altL1;
+        }
+
         // ----- L3: Descrição do Serviço (label "Descrição do Serviço" + texto multi-linha) -----
         // Altura dinâmica para caber até 1297 chars — bloco expande verticalmente conforme
         // necessário, e o bloco "Informações Complementares" abaixo absorve a folga.
-        $y3 = $y2 + $altL2;
         $descricao = $this->getTag($cServ, 'xDescServ', '');
         $descricao = EnumDecoder::truncateAfter($descricao, 1297);  // NT-008 §2.4.5
         if ($descricao === '') {

@@ -15,7 +15,7 @@ use Hadder\NfseNacional\Danfse\LocalidadeIbge;
  *       Incidência do ISSQN
  *   L2: Regime Especial de Tributação do ISSQN | Tipo de Imunidade do ISSQN
  *       | Suspensão da Exigibilidade do ISSQN | Número Processo Suspensão
- *   L3: Benefício Municipal | Cálculo do BM | Total Deduções/Reduções
+ *   L3: Benefício Municipal | Cálculo do BM | Total de Ajustes (Deduções/Reduções)
  *       | Desconto Incondicionado
  *   L4: BC ISSQN | Alíquota Aplicada | Retenção do ISSQN | ISSQN Apurado
  */
@@ -73,9 +73,11 @@ trait TraitTributacaoMunicipal
             $y += $altLinha;
         }
 
-        // ----- L3: Benefício Municipal | Cálculo do BM | Total Deduções/Reduções | Desc. Incondicionado
+        // ----- L3: Benefício Municipal | Cálculo do BM | Total de Ajustes | Desc. Incondicionado
         //       (NT nota **: suprime se TODOS os campos da linha vazios) -----
-        $l3Vazia = $this->todosVazios($tribMun, ['tpBM', 'cBM', 'vTotDR', 'vDed'])
+        $totalAjustes = $this->totalAjustesISSQN($tribMun);
+        $l3Vazia = $this->todosVazios($tribMun, ['tpBM', 'cBM'])
+            && $totalAjustes === ''
             && $this->getTag($this->valores, 'vDescIncond', '') === '';
         if (!$l3Vazia) {
             $this->desenharCelula($xIni, $y, $colQuarta, $altLinha,
@@ -86,8 +88,8 @@ trait TraitTributacaoMunicipal
             $this->desenharCelula($xIni + $colQuarta, $y, $colQuarta, $altLinha,
                 'Cálculo do BM', $this->getTag($tribMun, 'cBM', ''));
             $this->desenharCelula($xIni + 2 * $colQuarta, $y, $colQuarta, $altLinha,
-                'Total Deduções/Reduções',
-                $this->formatar($this->getTagFallback($tribMun, ['vTotDR', 'vDed']), 'moeda'));
+                'Total de Ajustes (Deduções/Reduções)',
+                $this->formatar($totalAjustes, 'moeda'));
             $this->desenharCelula($xIni + 3 * $colQuarta, $y, $colQuarta, $altLinha,
                 'Desconto Incondicionado',
                 $this->formatar($this->getTag($this->valores, 'vDescIncond', ''), 'moeda'));
@@ -117,6 +119,28 @@ trait TraitTributacaoMunicipal
         $y += $altLinha;
 
         return $y;
+    }
+
+    /**
+     * "Total de Ajustes (Deduções/Reduções)" da NT-008 v1.03: o vAjusteBCISSQN declarado na DPS
+     * (infDPS/valores/vAjusteBC) ou, sem ele, vCalcAjusteBCISSQN (infNFSe/valores) + vCalcAjusteBCIBSCBS
+     * (infNFSe/IBSCBS/valores). Sem nenhuma dessas tags, usa as tags dos leiautes anteriores.
+     * @return string valor em ponto decimal, ou '' sem dado no XML
+     */
+    private function totalAjustesISSQN(?\DOMElement $tribMun): string
+    {
+        $vAjusteBCISSQN = $this->getTag($this->getChild($this->valores, 'vAjusteBC'), 'vAjusteBCISSQN', '');
+        if ($vAjusteBCISSQN !== '') {
+            return $vAjusteBCISSQN;
+        }
+
+        $vCalcISSQN  = $this->getTag($this->valoresNFSe, 'vCalcAjusteBCISSQN', '');
+        $vCalcIBSCBS = $this->getTag($this->getChild($this->ibscbsNFSe, 'valores'), 'vCalcAjusteBCIBSCBS', '');
+        if ($vCalcISSQN !== '' || $vCalcIBSCBS !== '') {
+            return number_format((float) $vCalcISSQN + (float) $vCalcIBSCBS, 2, '.', '');
+        }
+
+        return $this->getTagFallback($tribMun, ['vTotDR', 'vDed']);
     }
 
     /** Tenta uma lista de tags; retorna o primeiro valor não-vazio. */

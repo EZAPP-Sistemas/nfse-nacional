@@ -65,7 +65,7 @@ composer require ezapp-sistemas/nfse-nacional:dev-master
 
 ## Impressão do DANFSe
 
-Este fork inclui a **geração local do DANFSe** (Documento Auxiliar da NFS-e), conforme a Nota Técnica nº 008 SE/CGNFS-e. A implementação é **standalone** — não depende de `nfephp-org/sped-da` — e usa internamente TCPDF/FPDF + `chillerlan/php-qrcode`.
+Este fork inclui a **geração local do DANFSe** (Documento Auxiliar da NFS-e), conforme a Nota Técnica nº 008 SE/CGNFS-e, versão 1.03 (**DANFSe v2.1**, DANFSe Padrão; o DANFSe Especial dos novos fatos geradores, item 99 do código de tributação nacional, não é gerado). A implementação é **standalone** — não depende de `nfephp-org/sped-da` — e usa internamente TCPDF/FPDF + `chillerlan/php-qrcode`.
 
 > Diferente do método `consultarDanfse`, que recupera o PDF oficial retornado pela Receita, esta seção cobre a **geração do PDF a partir do XML da NFS-e** dentro da sua própria aplicação.
 
