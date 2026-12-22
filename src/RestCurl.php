@@ -70,6 +70,9 @@ class RestCurl extends RestBase
 
         $this->operations = $this->mergeDefaults(self::DEFAULT_OPERATIONS, $contextData['operations'] ?? []);
 
+        // URLs e operações informadas no config (ex.: sefin_producao do ambiente v2 da Sefin) têm prioridade
+        $this->urls = $this->mergeDefaults($this->urls, (array) ($this->config->urls ?? []));
+        $this->operations = $this->mergeDefaults($this->operations, (array) ($this->config->operations ?? []));
     }
 
     private function mergeDefaults(array $defaults, array $overrides): array

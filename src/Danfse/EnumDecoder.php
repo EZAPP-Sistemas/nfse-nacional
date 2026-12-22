@@ -51,18 +51,46 @@ final class EnumDecoder
         '9' => 'Outros',
     ];
 
-    /** opSimpNac — Optante do Simples Nacional na data de competência (§2.1.3). */
+    /** opSimpNac — Optante do Simples Nacional na data de competência (§2.1.3; 4 pela NT 009, Release 4). */
     public const OP_SIMP_NAC = [
         '1' => 'Não optante',
-        '2' => 'Optante (não MEI)',
-        '3' => 'MEI',
+        '2' => 'Optante - Microempreendedor Individual (MEI)',
+        '3' => 'Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)',
+        '4' => 'Optante Pendente',
     ];
 
-    /** regApTribSN — Regime de Apuração Tributária pelo SN (§2.1.3). */
+    /**
+     * regApTribSN — Regime de Apuração Tributária pelo SN (§2.1.3), conforme o TSRegimeApuracaoSimpNac do XSD.
+     * O texto da opção 3 estava trocado (ISSQN pelo SN), o que não existe no leiaute.
+     */
     public const REG_AP_TRIB_SN = [
         '1' => 'Regime de apuração dos tributos federais e municipal pelo Simples Nacional',
-        '2' => 'Regime de apuração dos tributos federais pelo Simples Nacional e do ISSQN fora do SN',
-        '3' => 'Regime de apuração do ISSQN pelo Simples Nacional e dos tributos federais fora do SN',
+        '2' => 'Regime de apuração dos tributos federais pelo SN e do ISSQN por fora do SN',
+        '3' => 'Regime de apuração dos tributos federais e municipal por fora do SN',
+    ];
+
+    /** regApIBSCBSSN — Regime de Apuração Tributária pelo SN para IBS/CBS (§2.1.3, NT-008 v1.03 / NT 009). */
+    public const REG_AP_IBSCBS_SN = [
+        '1' => 'IBS e CBS apurados pelo SN',
+        '2' => 'CBS apurada pelo SN e IBS apurado pelo regime regular',
+        '3' => 'IBS e CBS apurados pelo regime regular',
+    ];
+
+    /**
+     * cAtvSN — Código da Atividade do Simples Nacional (§2.1.7, NT-008 v1.03 / NT 009). O AnexoVI usa 90 para as
+     * operações não tributadas; a NT-008 cita 99, mantido como alternativa.
+     */
+    public const C_ATV_SN = [
+        '07' => 'Prestação de serviços, cessão de direitos, de uso ou de espaço com incidência do ISS, tributados exclusivamente pelo Anexo III',
+        '08' => 'Prestação de serviços contábeis autorizados a pagar o ISS em valor fixo em guia do Município – Anexo III',
+        '09' => 'Prestação de serviços sujeitos ao Fator “R” – Anexo III ou V',
+        '10' => 'Prestação de serviços de transporte municipal de passageiros (subitem 16.01 da LC 116/2003) – Anexo III',
+        '11' => 'Locação de bens móveis e operações com serviços, bens imateriais e direitos, inclusive com bens imóveis, sem incidência de ISS – Anexo III',
+        '12' => 'Prestação de serviços da construção civil (subitens 7.02 e 7.05 da LC 116/2003) – Anexo III',
+        '13' => 'Prestação de serviços da construção civil (subitens 7.02 e 7.05 da LC 116/2003) – Anexo IV',
+        '14' => 'Prestação de serviços – Anexo IV',
+        '90' => 'Operações não tributadas',
+        '99' => 'Operações não tributadas',
     ];
 
     /** tpImunidade — Tipo de Imunidade do ISSQN (§2.1.8). */

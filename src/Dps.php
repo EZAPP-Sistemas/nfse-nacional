@@ -136,6 +136,15 @@ class Dps implements DpsInterface
                 $this->std->infdps->cmotivoemisti
             );
         }
+        // NT 009
+        if (isset($this->std->infdps->finnfse)) {
+            $this->dom->addChild(
+                $infdps_inner,
+                'finNFSe',
+                $this->std->infdps->finnfse,
+                true
+            );
+        }
         if (isset($this->std->infdps->chnfserej)) {
             $this->dom->addChild(
                 $infdps_inner,
@@ -338,6 +347,14 @@ class Dps implements DpsInterface
                     $this->std->infdps->prest->regtrib->regaptribsn
                 );
             }
+            // NT 009 (Release 4): Regime de Apuração Tributária pelo SN para IBS e CBS, depois do regApTribSN
+            if (isset($this->std->infdps->prest->regtrib->regapibscbssn)) {
+                $this->dom->addChild(
+                    $regtrib_inner,
+                    'regApIBSCBSSN',
+                    $this->std->infdps->prest->regtrib->regapibscbssn
+                );
+            }
             $this->dom->addChild(
                 $regtrib_inner,
                 'regEspTrib',
@@ -491,6 +508,15 @@ class Dps implements DpsInterface
                 );
             }
         }
+        // NT 009
+        if (isset($this->std->infdps->inddest)) {
+            $this->dom->addChild(
+                $infdps_inner,
+                'indDest',
+                $this->std->infdps->inddest,
+                true
+            );
+        }
 
         //TODO Fazer grupo interm
         //if (isset($this->std->interm)) {
@@ -535,12 +561,16 @@ class Dps implements DpsInterface
                 true
             );
         }
-        $this->dom->addChild(
-            $cserv_inner,
-            'xDescServ',
-            $this->std->infdps->serv->cserv->xdescserv,
-            true
-        );
+        // NT 009 move o xDescServ para o fim do cServ; o finNFSe no infDPS só existe nesse leiaute
+        $xDescServNoFim = isset($this->std->infdps->finnfse);
+        if (!$xDescServNoFim) {
+            $this->dom->addChild(
+                $cserv_inner,
+                'xDescServ',
+                $this->std->infdps->serv->cserv->xdescserv,
+                true
+            );
+        }
         if (isset($this->std->infdps->serv->cserv->cnbs)) {
             $this->dom->addChild(
                 $cserv_inner,
@@ -549,11 +579,28 @@ class Dps implements DpsInterface
                 true
             );
         }
+        // NT 009 (Release 4): Código da atividade do Simples Nacional, entre o cNBS e o cIntContrib
+        if (isset($this->std->infdps->serv->cserv->catvsn)) {
+            $this->dom->addChild(
+                $cserv_inner,
+                'cAtvSN',
+                $this->std->infdps->serv->cserv->catvsn,
+                true
+            );
+        }
         if (isset($this->std->infdps->serv->cserv->cintcontrib)) {
             $this->dom->addChild(
                 $cserv_inner,
                 'cIntContrib',
                 $this->std->infdps->serv->cserv->cintcontrib,
+                true
+            );
+        }
+        if ($xDescServNoFim) {
+            $this->dom->addChild(
+                $cserv_inner,
+                'xDescServ',
+                $this->std->infdps->serv->cserv->xdescserv,
                 true
             );
         }
@@ -748,6 +795,16 @@ class Dps implements DpsInterface
                     $atvEvento_inner,
                     'dtFim',
                     $this->std->infdps->serv->atvevento->dtfim,
+                    true
+                );
+            }
+
+            // Campo: cMun (NT 009): município do evento, depois do dtFim e antes do choice idAtvEvt/end
+            if (isset($this->std->infdps->serv->atvevento->cmun)) {
+                $this->dom->addChild(
+                    $atvEvento_inner,
+                    'cMun',
+                    $this->std->infdps->serv->atvevento->cmun,
                     true
                 );
             }
@@ -1147,24 +1204,29 @@ class Dps implements DpsInterface
             $ibscbs_inner = $this->dom->createElement('IBSCBS');
             $infdps_inner->appendChild($ibscbs_inner);
 
-            $this->dom->addChild(
-                $ibscbs_inner,
-                'finNFSe',
-                $this->std->infdps->ibscbs->finnfse,
-                true
-            );
+            if (isset($this->std->infdps->ibscbs->finnfse)) {
+                $this->dom->addChild(
+                    $ibscbs_inner,
+                    'finNFSe',
+                    $this->std->infdps->ibscbs->finnfse,
+                    true
+                );
+            }
             $this->dom->addChild(
                 $ibscbs_inner,
                 'indFinal',
                 $this->std->infdps->ibscbs->indfinal,
                 true
             );
-            $this->dom->addChild(
-                $ibscbs_inner,
-                'cIndOp',
-                $this->std->infdps->ibscbs->cindop,
-                true
-            );
+            // Leiaute 1.02 (NT 009): o cIndOp é opcional (só vai quando o CST exige o gIBSCBS)
+            if (isset($this->std->infdps->ibscbs->cindop)) {
+                $this->dom->addChild(
+                    $ibscbs_inner,
+                    'cIndOp',
+                    $this->std->infdps->ibscbs->cindop,
+                    true
+                );
+            }
             if (isset($this->std->infdps->ibscbs->tpoper)) {
                 $this->dom->addChild(
                     $ibscbs_inner,
@@ -1198,12 +1260,14 @@ class Dps implements DpsInterface
                     $this->std->infdps->ibscbs->tpentegov
                 );
             }
-            $this->dom->addChild(
-                $ibscbs_inner,
-                'indDest',
-                $this->std->infdps->ibscbs->inddest,
-                true
-            );
+            if (isset($this->std->infdps->ibscbs->inddest)) {
+                $this->dom->addChild(
+                    $ibscbs_inner,
+                    'indDest',
+                    $this->std->infdps->ibscbs->inddest,
+                    true
+                );
+            }
             if (isset($this->std->infdps->ibscbs->dest)) {
                 $ibscbs_dest_inner = $this->dom->createElement('dest');
                 $ibscbs_inner->appendChild($ibscbs_dest_inner);
@@ -1356,6 +1420,24 @@ class Dps implements DpsInterface
 
                 $ibscbs_valores_trib_inner = $this->dom->createElement('trib');
                 $ibscbs_valores_inner->appendChild($ibscbs_valores_trib_inner);
+
+                // NT 009
+                if (isset($this->std->infdps->ibscbs->valores->trib->cst)) {
+                    $this->dom->addChild(
+                        $ibscbs_valores_trib_inner,
+                        'CST',
+                        $this->std->infdps->ibscbs->valores->trib->cst,
+                        true
+                    );
+                }
+                if (isset($this->std->infdps->ibscbs->valores->trib->cclasstrib)) {
+                    $this->dom->addChild(
+                        $ibscbs_valores_trib_inner,
+                        'cClassTrib',
+                        $this->std->infdps->ibscbs->valores->trib->cclasstrib,
+                        true
+                    );
+                }
 
                 if (isset($this->std->infdps->ibscbs->valores->trib->gibscbs)) {
                     $ibscbs_valores_trib_gibscbs = $this->std->infdps->ibscbs->valores->trib->gibscbs;

@@ -11,14 +11,16 @@ use Hadder\NfseNacional\Danfse\Traits\TraitServico;
 use Hadder\NfseNacional\Danfse\Traits\TraitTributacaoMunicipal;
 use Hadder\NfseNacional\Danfse\Traits\TraitTributacaoFederal;
 use Hadder\NfseNacional\Danfse\Traits\TraitTributacaoIBSCBS;
+use Hadder\NfseNacional\Danfse\Traits\TraitSimplesNacional;
 use Hadder\NfseNacional\Danfse\Traits\TraitTotaisNFSe;
 use Hadder\NfseNacional\Danfse\Traits\TraitInfoComplementares;
 use Hadder\NfseNacional\Danfse\Traits\TraitCanhoto;
 
 /**
- * DANFSe v2.0 — Documento Auxiliar da NFS-e Padrão Nacional.
+ * DANFSe v2.1 — Documento Auxiliar da NFS-e Padrão Nacional.
  *
- * Conforme Nota Técnica nº 008 SE/CGNFS-e de 05/05/2026.
+ * Conforme Nota Técnica nº 008 SE/CGNFS-e, versão 1.03 de 02/12/2026 (DANFSe Padrão; o DANFSe
+ * Especial dos novos fatos geradores não é gerado aqui).
  * Standalone — não depende de nfephp-org/sped-da.
  *
  * Uso típico:
@@ -38,6 +40,7 @@ class Danfse extends DanfseCommon
     use TraitTributacaoMunicipal;
     use TraitTributacaoFederal;
     use TraitTributacaoIBSCBS;
+    use TraitSimplesNacional;
     use TraitTotaisNFSe;
     use TraitInfoComplementares;
     use TraitCanhoto;
@@ -169,7 +172,12 @@ class Danfse extends DanfseCommon
         $boundaries[] = $y;
         $y = $this->blocoTributacaoIBSCBS($this->margesq, $y);      // §2.1.10
         $boundaries[] = $y;
-        $y = $this->blocoTotaisNFSe($this->margesq, $y);            // §2.1.11
+        $ySN = $this->blocoSimplesNacional($this->margesq, $y);     // §2.1.11 (v1.03) + nota 5 / §2.3.3
+        if ($ySN > $y) {
+            $y = $ySN;
+            $boundaries[] = $y;
+        }
+        $y = $this->blocoTotaisNFSe($this->margesq, $y);            // §2.1.12
         $boundaries[] = $y;
 
         // O quadro de ciência (canhoto) fica DENTRO da moldura principal, fixado

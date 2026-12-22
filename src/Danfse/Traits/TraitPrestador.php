@@ -15,7 +15,7 @@ use Hadder\NfseNacional\Danfse\EnumDecoder;
  *   L1: [PRESTADOR/FORNECEDOR cinza] | CNPJ/CPF/NIF | IM | Telefone
  *   L2: Nome (largo)                  | Município/UF | Código IBGE/CEP
  *   L3: Endereço (largo)              | E-mail (largo)
- *   L4: Simples Nacional              | Regime Apuração Tributária SN (largo)
+ *   L4: Simples Nacional              | Regime Apuração Tributária SN (largo) | Reg. Apur. SN para IBS/CBS (v1.03)
  */
 trait TraitPrestador
 {
@@ -80,20 +80,26 @@ trait TraitPrestador
             $y += $altLinha;
         }
 
-        // ----- L4: Simples Nacional | Regime de Apuração (emit/regTrib > prest/regTrib) -----
+        // ----- L4 (NT-008 v1.03): Simples Nacional | Regime de Apuração (2 colunas) | Regime para IBS/CBS
+        //       (emit/regTrib > prest/regTrib) -----
         $regTribEmit  = $this->getChild($this->emit,  'regTrib');
         $regTribPrest = $this->getChild($this->prest, 'regTrib');
-        $opSimpNac   = $this->getTag($regTribEmit,  'opSimpNac',   '')
-                       ?: $this->getTag($regTribPrest, 'opSimpNac',   '');
-        $regApTribSN = $this->getTag($regTribEmit,  'regApTribSN', '')
-                       ?: $this->getTag($regTribPrest, 'regApTribSN', '');
+        $opSimpNac     = $this->getTag($regTribEmit,  'opSimpNac',     '')
+                         ?: $this->getTag($regTribPrest, 'opSimpNac',     '');
+        $regApTribSN   = $this->getTag($regTribEmit,  'regApTribSN',   '')
+                         ?: $this->getTag($regTribPrest, 'regApTribSN',   '');
+        $regApIBSCBSSN = $this->getTag($regTribEmit,  'regApIBSCBSSN', '')
+                         ?: $this->getTag($regTribPrest, 'regApIBSCBSSN', '');
 
         $this->desenharCelula($x1, $y, $col, $altLinha,
             'Simples Nacional na Data de Competência',
-            EnumDecoder::truncate(EnumDecoder::decode(EnumDecoder::OP_SIMP_NAC, $opSimpNac), 40));
-        $this->desenharCelula($x2, $y, 3 * $col, $altLinha,
+            EnumDecoder::truncateAfter(EnumDecoder::decode(EnumDecoder::OP_SIMP_NAC, $opSimpNac), 37));
+        $this->desenharCelula($x2, $y, $colDupla, $altLinha,
             'Regime de Apuração Tributária pelo SN',
-            EnumDecoder::truncate(EnumDecoder::decode(EnumDecoder::REG_AP_TRIB_SN, $regApTribSN), 120));
+            EnumDecoder::truncateAfter(EnumDecoder::decode(EnumDecoder::REG_AP_TRIB_SN, $regApTribSN), 77));
+        $this->desenharCelula($x4, $y, $col, $altLinha,
+            'Reg. Apur. Tributária pelo SN para IBS/CBS',
+            EnumDecoder::truncateAfter(EnumDecoder::decode(EnumDecoder::REG_AP_IBSCBS_SN, $regApIBSCBSSN), 37));
         $y += $altLinha;
 
         return $y;

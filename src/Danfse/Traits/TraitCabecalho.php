@@ -10,7 +10,7 @@ use Hadder\NfseNacional\Danfse\Pdf;
  *
  * Estrutura visual (Anexo I da NT-008):
  *   - Cabeçalho (alt 11,6mm): faixa com fundo cinza 5%, contendo
- *     logo NFS-e à esquerda, título "DANFSe v2.0" ao centro, identificação
+ *     logo NFS-e à esquerda, título "DANFSe v2.1" ao centro, identificação
  *     do município/ambiente à direita.
  *   - Bloco "DADOS DA NFS-e" (alt ~27mm): bloco fechado com borda externa e
  *     linhas horizontais separando as 4 linhas de campos. Sem bordas
@@ -122,7 +122,7 @@ trait TraitCabecalho
         $this->pdf->SetFont(Pdf::FONT_TITULO, 'B', 9);
 
         $this->pdf->SetXY($x, $yBase + 1.5);
-        $this->pdf->Cell($w, 4, $this->pdf->latin('DANFSe v2.0'), 0, 0, 'C');
+        $this->pdf->Cell($w, 4, $this->pdf->latin('DANFSe v2.1'), 0, 0, 'C'); // NT-008 v1.03 §2.2
 
         $this->pdf->SetXY($x, $yBase + 5);
         $this->pdf->Cell($w, 4, $this->pdf->latin('Documento Auxiliar da NFS-e'), 0, 0, 'C');
@@ -139,10 +139,18 @@ trait TraitCabecalho
     {
         $this->pdf->SetTextColor(0, 0, 0);
 
-        $this->pdf->SetFont(Pdf::FONT_CONTEUDO, '', 8);
-        $this->pdf->SetXY($x + 0.6, $yBase + 0.8);
-        $municipio = $this->xLocEmi !== '' ? "Município: {$this->xLocEmi}" : 'Município: -';
-        $this->pdf->Cell($w - 1.2, 4, $this->pdf->latin($municipio), 0, 0, 'L');
+        // NT-008 §2.4.5: "Município: CCCC / CC" (xLocEmi + emit/enderNac/UF). Pela v1.03, não é exibido
+        // quando o item do código de tributação nacional for 99 (novos fatos geradores).
+        $itemTribNac = substr(preg_replace('/\D/', '', $this->extrairValor($this->infDPS, 'serv/cServ/cTribNac', '')), 0, 2);
+        if ($itemTribNac !== '99') {
+            $this->pdf->SetFont(Pdf::FONT_CONTEUDO, '', 8);
+            $this->pdf->SetXY($x + 0.6, $yBase + 0.8);
+            $ufEmit = $this->extrairValor($this->emit, 'enderNac/UF', '');
+            $municipio = $this->xLocEmi !== ''
+                ? 'Município: ' . EnumDecoder::truncateAfter($this->xLocEmi . ($ufEmit !== '' ? " / {$ufEmit}" : ''), 37)
+                : 'Município: -';
+            $this->pdf->Cell($w - 1.2, 4, $this->pdf->latin($municipio), 0, 0, 'L');
+        }
 
         $this->pdf->SetFont(Pdf::FONT_CONTEUDO, '', 6);
         $ambGer = $this->getTag($this->infNFSe, 'ambGer', '');
